@@ -92,6 +92,29 @@ def extract_read_links_and_pagination(html: str) -> tuple[list[str], bool, int]:
     return read_links, has_next, max_page
 
 
+def export_txt(result: dict, txt_path: str) -> int:
+    """Write all collected MCQs in sequential plain-text format."""
+    out_dir = os.path.dirname(txt_path)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+
+    q_num = 0
+    with open(txt_path, "w", encoding="utf-8") as f:
+        for exam in result.get("exams", []):
+            for q in exam.get("questions", []):
+                q_num += 1
+                if q_num > 1:
+                    f.write("\n")
+                f.write(f"{q_num}. {q['question']}\n")
+                for opt in q.get("options", []):
+                    f.write(f"{opt}\n")
+                if q.get("answer"):
+                    f.write(f"Ans: {q['answer']}\n")
+                if q.get("explanation"):
+                    f.write(f"Exp: {q['explanation']}\n")
+    return q_num
+
+
 def scrape_category(
     start_url: str,
     output_path: str,
@@ -205,8 +228,12 @@ def scrape_category(
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
 
+    txt_path = os.path.splitext(output_path)[0] + ".txt"
+    export_txt(result, txt_path)
+
     print("\n" + "=" * 70)
-    print(f"DONE! Saved to: {os.path.abspath(output_path)}")
+    print(f"DONE! JSON saved to: {os.path.abspath(output_path)}")
+    print(f"      TXT  saved to: {os.path.abspath(txt_path)}")
     print(f"Pages scraped:   {pages_scraped}")
     print(f"Exams extracted: {len(exams)} (failed/empty: {len(failed_exams)})")
     print(f"Total MCQs:      {total_questions}")
